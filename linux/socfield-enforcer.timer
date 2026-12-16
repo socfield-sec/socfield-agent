@@ -1,0 +1,11 @@
+[Unit]
+Description=Re-apply the SocField defense lists periodically (boot restore and self-heal after a firewall reload)
+
+[Timer]
+OnActiveSec=15s
+OnBootSec=30s
+OnUnitInactiveSec=3min
+Unit=socfield-enforcer.service
+
+[Install]
+WantedBy=timers.target

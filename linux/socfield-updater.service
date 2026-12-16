@@ -1,0 +1,45 @@
+[Unit]
+Description=SocField agent self-update helper (root, event driven)
+Documentation=https://socfield.com/docs/agent
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/opt/socfield/agent.py
+
+# Zero-downtime agent self-update. The unprivileged daemon cannot replace /opt/socfield/agent.py (it is root-owned), so, like
+# the firewall helper, a small oneshot root unit does it, started by socfield-updater.path when the daemon writes
+# /var/lib/socfield/update/request.json after the hub offered a newer, signed release:
+#   * the request file is only a HINT (target version + hash): the helper downloads the program itself over HTTPS from the
+#     hub (SF_API_URL), insists that its SHA-256 equals both the hub's checksum endpoint and the hinted hash, compiles it,
+#     refuses anything that is not a newer VERSION, and never executes it before it has been swapped in;
+#   * the old program is kept as agent.py.prev and the integrity manifest is re-sealed for the new one;
+#   * the daemon is restarted (it saves its state on SIGTERM; telemetry that accumulates meanwhile is sent afterwards);
+#   * the new daemon writes /var/lib/socfield/update/healthy.json after its first accepted batch. Without it within two
+#     minutes the helper rolls back to agent.py.prev, restarts, and records the version as failed (not retried for 24 h).
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/etc/socfield/agent.env
+ExecStart=@PYTHON3@ /opt/socfield/agent.py update-apply
+TimeoutStartSec=420
+MemoryMax=128M
+CPUQuota=50%
+TasksMax=32
+LimitCORE=0
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/socfield /etc/socfield /var/lib/socfield /run
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+UMask=0022

@@ -1,0 +1,48 @@
+[Unit]
+Description=SocField active-defense firewall helper (root, event driven)
+Documentation=https://socfield.com/docs/agent
+After=network-online.target
+ConditionPathExists=/opt/socfield/agent.py
+
+# The ONLY root component of SocField. Isolation model:
+#   * it is a oneshot unit: it exists only while it applies /var/lib/socfield/enforce.json, started by
+#     socfield-enforcer.path (file changed), socfield-enforcer.timer (boot + every 3 minutes) - never by the daemon;
+#   * it takes no network input and listens on nothing; its only input is that JSON file, which it opens without following
+#     symlinks and accepts only when owned by root or the "socfield" user;
+#   * every entry is re-validated here, as root, independently of the daemon: strict IPv4 / IPv6 syntax and CIDR size
+#     (>= /16 IPv4, >= /32 IPv6), public addresses only, and the anti-lockout safelist (this server, the SocField hub,
+#     everyone connected to the admin ports, Cloudflare, Tailscale 100.64.0.0/10, SF_ENFORCE_SAFE_CIDRS);
+#   * it runs ipset / iptables with fixed argument lists (subprocess, shell=False, empty environment apart from PATH) and
+#     touches nothing but the ipset sets sf-block4/6, sf-allow4/6 and the iptables chain SOCFIELD;
+#   * it keeps only CAP_NET_ADMIN, CAP_NET_RAW and CAP_DAC_READ_SEARCH and writes only /run/socfield/enforce-status.json.
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/etc/socfield/agent.env
+ExecStart=@PYTHON3@ /opt/socfield/agent.py enforce-apply
+TimeoutStartSec=90
+RuntimeDirectory=socfield
+RuntimeDirectoryPreserve=yes
+MemoryMax=64M
+CPUQuota=30%
+TasksMax=16
+LimitCORE=0
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_DAC_READ_SEARCH
+ProtectSystem=strict
+ReadWritePaths=/run
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallArchitectures=native
+UMask=0022

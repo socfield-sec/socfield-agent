@@ -1,0 +1,10 @@
+[Unit]
+Description=Run SocField 1-Click Fix requests
+
+[Path]
+PathChanged=/var/lib/socfield/fix_request.json
+PathChanged=/var/lib/socfield/block_request.json
+Unit=socfield-fixer.service
+
+[Install]
+WantedBy=multi-user.target

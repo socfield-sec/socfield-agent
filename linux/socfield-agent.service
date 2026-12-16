@@ -1,0 +1,49 @@
+[Unit]
+Description=SocField security agent
+Documentation=https://socfield.com/docs/agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=socfield
+Group=socfield
+EnvironmentFile=/etc/socfield/agent.env
+ExecStart=@PYTHON3@ /opt/socfield/agent.py run
+# The agent never exits on its own for licensing reasons (it goes quiet instead, see "Graceful disablement" in the
+# agent header), so a restart only ever means a crash.
+Restart=always
+RestartSec=10
+# Resource limits: the agent must never hurt the host it protects.
+MemoryMax=50M
+CPUQuota=15%
+TasksMax=32
+# Sandboxing
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+UMask=0077
+ReadWritePaths=/var/lib/socfield
+# Read-only access to any file (needed for FIM of root-owned files such as /etc/shadow), nothing else.
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH
+AmbientCapabilities=CAP_DAC_READ_SEARCH
+
+[Install]
+WantedBy=multi-user.target

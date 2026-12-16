@@ -1,0 +1,9 @@
+[Unit]
+Description=Apply SocField defense list changes
+
+[Path]
+PathChanged=/var/lib/socfield/enforce.json
+Unit=socfield-enforcer.service
+
+[Install]
+WantedBy=multi-user.target

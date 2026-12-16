@@ -1,0 +1,9 @@
+[Unit]
+Description=Apply a SocField agent update when the agent asks for one
+
+[Path]
+PathChanged=/var/lib/socfield/update/request.json
+Unit=socfield-updater.service
+
+[Install]
+WantedBy=multi-user.target

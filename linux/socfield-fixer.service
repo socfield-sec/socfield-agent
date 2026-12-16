@@ -1,0 +1,59 @@
+[Unit]
+Description=SocField 1-Click Fix helper (root, event driven, opt-in)
+Documentation=https://socfield.com/docs/agent
+After=network-online.target
+ConditionPathExists=/opt/socfield/agent.py
+ConditionPathExists=/opt/socfield/vuln_scanner.py
+
+# Installed only with "install.sh --autofix" (SF_ALLOW_AUTOFIX=1). It is a oneshot unit started by socfield-fixer.path when the
+# unprivileged daemon writes /var/lib/socfield/fix_request.json after a customer pressed 1-Click Fix in the dashboard.
+# Isolation model:
+#   * it takes no network input and listens on nothing (IPAddressDeny=any except localhost for its own re-scan of this server's
+#     web ports; AF_UNIX for systemctl); its only input is that JSON
+#     file, opened without following symlinks, and the file is only a HINT: for every item this process re-scans the server as
+#     root and refuses unless the same finding (check + location + fix id) exists right now;
+#   * the fix ids are a closed list in vuln_scanner.py: chmod of ONE flagged file, an Nginx "return 404 for dotfiles" include
+#     (nginx -t, automatic rollback), a managed block at the top of sshd_config (sshd -t and sshd -T verified, refused when no
+#     authorized key exists so nobody is locked out);
+#   * nothing is run from hub text, no shell is used, the environment is cleaned, and every change is recorded in
+#     /var/lib/socfield/posture-backup.json with a backup copy under /var/lib/socfield/backup/;
+#   * Zero-Trust fixes (ARCHITECTURE.md section 58): fix_ssh_tailscale (ufw allow on tailscale0 + delete the public port rules,
+#     ListenAddress drop-in in /etc/ssh/sshd_config.d, sshd -t / -T verified) and fix_block_outbound_smtp (ufw deny out or the
+#     SOCFIELD-SMTP-OUT chain). fix_ssh_tailscale refuses before touching anything unless tailscaled runs with a 100.64.0.0/10
+#     address. ufw / iptables need CAP_NET_ADMIN + CAP_NET_RAW, AF_NETLINK and the xtables lock under /run;
+#   * it keeps only CAP_FOWNER, CAP_DAC_OVERRIDE, CAP_DAC_READ_SEARCH, CAP_KILL (reload sshd / nginx), CAP_NET_ADMIN and CAP_NET_RAW
+#     and answers through /var/lib/socfield/fix_status.json. There is no sudo rule: the unprivileged daemon can only write the
+#     request file, and every item is a closed fix id re-validated here.
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/etc/socfield/agent.env
+ExecStart=@PYTHON3@ /opt/socfield/agent.py vuln-fix-apply
+TimeoutStartSec=180
+MemoryMax=96M
+CPUQuota=40%
+TasksMax=32
+LimitCORE=0
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_FOWNER CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_KILL CAP_NET_ADMIN CAP_NET_RAW
+ProtectSystem=strict
+# The fixes edit files under /etc (sshd_config, Nginx, ufw), web roots under /var, /srv, /opt, /www and /home: only those are writable.
+# /run holds the xtables / ufw locks.
+ReadWritePaths=-/etc -/var -/srv -/opt -/www -/home -/usr/local/nginx -/usr/local/openresty -/usr/share/nginx -/run
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+IPAddressAllow=localhost
+IPAddressDeny=any
+SystemCallArchitectures=native
+UMask=0022
