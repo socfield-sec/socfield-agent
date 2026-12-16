@@ -30,9 +30,9 @@ Do not pipe anything into a shell until you have read it.
 Linux:
 
 ```sh
-curl -fsSLO https://hub.example/install.sh
+curl -fsSLO https://socfield.com/install.sh
 less install.sh
-curl -fsSLO https://repo.example/SHA256SUMS      # or use the copy that ships with this folder
+curl -fsSLO https://raw.githubusercontent.com/socfield-sec/socfield-agent/main/SHA256SUMS      # or use the copy that ships with this folder
 sha256sum -c --ignore-missing SHA256SUMS
 sudo bash install.sh
 ```
@@ -41,7 +41,7 @@ Windows Server (elevated PowerShell):
 
 ```powershell
 $tmp = Join-Path $env:TEMP 'socfield-inspect'; New-Item -ItemType Directory -Force $tmp | Out-Null
-Invoke-WebRequest -UseBasicParsing 'https://hub.example/install.ps1' -OutFile "$tmp\install.ps1"
+Invoke-WebRequest -UseBasicParsing 'https://socfield.com/install.ps1' -OutFile "$tmp\install.ps1"
 Get-Content "$tmp\install.ps1" | more
 (Get-FileHash -Algorithm SHA256 "$tmp\install.ps1").Hash.ToLower()   # compare with the install.ps1 line of SHA256SUMS
 ```
