@@ -1,5 +1,9 @@
 # SocField Agent (open source, MIT)
 
+[![Release](https://img.shields.io/github/v/release/socfield-sec/socfield-agent)](https://githttps://hub.com/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://githttps://hub.com/blob/main/LICENSE)
+![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Windows-lightgrey)
+
 The code that runs on **your** server when you protect it with SocField. It is published so you can read every line
 before it runs: pure Python standard library, no third-party packages, no remote shell.
 
